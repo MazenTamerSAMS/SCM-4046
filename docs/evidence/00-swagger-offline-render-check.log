@@ -1,0 +1,10 @@
+Swagger UI render check (method: the /docs page was loaded in jsdom against the running services,
+scripts executed, no network access beyond localhost):
+
+title        : Library Loan Service (SCM-4046) 1.0.0 OAS 3.1
+operations   : 7
+methods      : POST GET GET PUT DELETE POST GET
+Authorize btn: true
+render error : none
+
+Note: this simulates a browser; also open http://localhost:8080/docs yourself once.

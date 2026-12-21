@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tns="urn:scm4046:availability">
+  <soap:Body>
+    <tns:GetAvailability>
+      <tns:resourceId>4046-R99</tns:resourceId>
+    </tns:GetAvailability>
+  </soap:Body>
+</soap:Envelope>

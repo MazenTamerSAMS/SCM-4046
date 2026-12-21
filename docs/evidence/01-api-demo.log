@@ -1,0 +1,78 @@
+services up; logs in /tmp/tmp.ffcjhFxxWA
+
+=== 0. Reset to seeded data (admin) ===
+HTTP 200  {"status":"reset","resources":3}
+
+=== 1. REST: POST create loan (alice, 2 copies of 4046-R1) -> 201 ===
+{"id":"990e8bd7-859a-4c45-970b-75ed82514b79","borrowerId":"alice","resourceId":"4046-R1","copies":2,"status":"active","createdAt":"2026-12-21T06:28:49Z","updatedAt":"2026-12-21T06:28:49Z"}
+
+=== 2. REST: GET by id -> 200 ===
+HTTP 200  {"id":"990e8bd7-859a-4c45-970b-75ed82514b79","borrowerId":"alice","resourceId":"4046-R1","copies":2,"status":"active","createdAt":"2026-12-21T06:28:49Z","updatedAt":"2026-12-21T06:28:49Z"}
+
+=== 3. Business rule: alice asks for 2 more (2+2=4 > 3) -> 422 ===
+HTTP 422  {"detail":"Borrower 'alice' already holds 2 active copies; the limit is 3 across all titles"}
+
+=== 4. Business rule boundary: 1 more copy of a different title (total 3) -> 201 ===
+HTTP 201  {"id":"743b2169-c7ac-41d7-9033-848947b96d94","borrowerId":"alice","resourceId":"4046-R2","copies":1,"status":"active","createdAt":"2026-12-21T06:28:49Z","updatedAt":"2026-12-21T06:28:49Z"}
+
+=== 5. Validation: copies=0 -> 422, unknown resource -> 404 ===
+HTTP 422  {"detail":[{"type":"greater_than_equal","loc":["body","copies"],"msg":"Input should be greater than or equal to 1","input":0,"ctx":{"ge":1}}]}
+HTTP 404  {"detail":"unknown resource '4046-R9'"}
+
+=== 6. Security: missing / invalid-signature / expired token -> 401 ===
+HTTP 401  {"detail":"Missing bearer token"}
+HTTP 401  {"detail":"Invalid or expired token"}
+HTTP 401  {"detail":"Invalid or expired token"}
+
+=== 7. Security: valid NON-admin token on PUT and DELETE -> 403 ===
+HTTP 403  {"detail":"Administrator role required"}
+HTTP 403  {"detail":"Administrator role required"}
+
+=== 8. Admin PUT (2 -> 1 copy) -> 200 ===
+HTTP 200  {"id":"990e8bd7-859a-4c45-970b-75ed82514b79","borrowerId":"alice","resourceId":"4046-R1","copies":1,"status":"active","createdAt":"2026-12-21T06:28:49Z","updatedAt":"2026-12-21T06:28:49Z"}
+
+=== 9. SOAP: valid availability request reflects the REST loans -> 200 ===
+HTTP 200
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <tns:GetAvailabilityResponse xmlns:tns="urn:scm4046:availability">
+      <tns:resourceId>4046-R1</tns:resourceId>
+      <tns:capacity>4066</tns:capacity>
+      <tns:reserved>1</tns:reserved>
+      <tns:remaining>4065</tns:remaining>
+    </tns:GetAvailabilityResponse>
+  </soap:Body>
+</soap:Envelope>
+
+=== 10. SOAP: invalid resource id -> SOAP Fault (HTTP 500) ===
+HTTP 500
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>unknown resource 'BAD-ID'</faultstring>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>
+
+=== 11. Admin DELETE (cancel + release) -> 204, then duplicate cancel -> 409 ===
+HTTP 204  
+HTTP 409  {"detail":"Loan is already cancelled"}
+
+=== 12. SOAP after cancel: R1 fully available again ===
+HTTP 200
+      <tns:capacity>4066</tns:capacity>
+      <tns:reserved>0</tns:reserved>
+      <tns:remaining>4066</tns:remaining>
+
+=== WebSocket console client (one open connection, subscribed to 4046-R1) ===
+<- {"type":"ack","action":"subscribe","resourceId":"4046-R1","remainingCapacity":4066}
+<- {"transactionId":"990e8bd7-859a-4c45-970b-75ed82514b79","resourceId":"4046-R1","eventType":"created","remainingCapacity":4064}
+<- {"transactionId":"990e8bd7-859a-4c45-970b-75ed82514b79","resourceId":"4046-R1","eventType":"updated","remainingCapacity":4065}
+<- {"transactionId":"990e8bd7-859a-4c45-970b-75ed82514b79","resourceId":"4046-R1","eventType":"cancelled","remainingCapacity":4066}
+
+=== 13. gRPC failure: stop the availability service, then try to create a loan ===
+loans stored before: 2
+POST /loans -> {"detail":"Availability service unavailable"}  [HTTP 503]
+loans stored after : 2 (unchanged)
+SOAP while B is down -> HTTP 500  <faultcode>soap:Server</faultcode>  <faultstring>Availability service is not reachable</faultstring> 
