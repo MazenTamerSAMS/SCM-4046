@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: availability-service
+  namespace: scm-4046
+  labels: {app: availability-service}
+spec:
+  replicas: 1            # in-memory state: exactly one replica
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: availability-service}
+  template:
+    metadata:
+      labels: {app: availability-service}
+    spec:
+      containers:
+        - name: availability-service
+          image: scm-4046-availability-service:1.0.0
+          imagePullPolicy: IfNotPresent     # image is loaded into kind, not pulled
+          ports:
+            - {name: grpc, containerPort: 50051}
+          readinessProbe:
+            tcpSocket: {port: grpc}
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          livenessProbe:
+            tcpSocket: {port: grpc}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: availability-service
+  namespace: scm-4046
+spec:
+  type: ClusterIP        # internal only; reach it with kubectl port-forward for testing
+  selector: {app: availability-service}
+  ports:
+    - {name: grpc, port: 50051, targetPort: grpc}

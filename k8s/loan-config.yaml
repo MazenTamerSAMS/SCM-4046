@@ -1,0 +1,10 @@
+# Non-secret runtime settings. The service address is resolved by cluster DNS.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loan-config
+  namespace: scm-4046
+data:
+  AVAILABILITY_ADDR: availability-service.scm-4046.svc.cluster.local:50051
+  JWT_ISSUER: scm-4046-auth
+  JWT_AUDIENCE: scm-4046-loan-api
