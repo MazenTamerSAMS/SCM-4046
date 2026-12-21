@@ -1,0 +1,22 @@
+{
+  "studentIdSuffix": "4045",
+  "assignmentNumber": 4046,
+  "project": "Library: Loan / Copy availability",
+  "serviceA": "loan-service",
+  "serviceB": "availability-service",
+  "businessRule": {
+    "description": "A borrower may hold no more than 3 active copies across all titles.",
+    "maxActiveCopiesPerBorrower": 3
+  },
+  "initialCapacity": 4066,
+  "resources": [
+    { "id": "4046-R1", "capacity": 4066 },
+    { "id": "4046-R2", "capacity": 4071 },
+    { "id": "4046-R3", "capacity": 4076 }
+  ],
+  "namespace": "scm-4046",
+  "images": {
+    "loan": "scm-4046-loan-service",
+    "availability": "scm-4046-availability-service"
+  }
+}

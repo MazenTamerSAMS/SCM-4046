@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+*.pem
+*.key
+secrets/
+# generated gRPC stubs are rebuilt by scripts/gen_proto.sh (and by the Dockerfiles)
+availability-service/availability/
+loan-service/availability/

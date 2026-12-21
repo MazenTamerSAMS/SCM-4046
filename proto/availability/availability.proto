@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package availability;
+
+// Service B: owns copy availability for each resource and tracks the
+// reservations made against it. Every reservation is identified by the
+// loan id supplied by Service A, which makes release idempotency-safe.
+//
+// Error contract (gRPC status codes):
+//   INVALID_ARGUMENT     empty ids, quantity < 1
+//   NOT_FOUND            unknown resource or reservation
+//   ALREADY_EXISTS       reservation id already used
+//   RESOURCE_EXHAUSTED   not enough remaining capacity
+//   FAILED_PRECONDITION  reservation already released
+service Availability {
+  rpc GetAvailability(GetAvailabilityRequest) returns (AvailabilityReply);
+  rpc Reserve(ReserveRequest) returns (ChangeReply);
+  rpc Adjust(AdjustRequest) returns (ChangeReply);
+  rpc Release(ReleaseRequest) returns (ChangeReply);
+  rpc Reset(ResetRequest) returns (ResetReply);
+}
+
+message GetAvailabilityRequest {
+  string resource_id = 1;
+}
+
+message AvailabilityReply {
+  string resource_id = 1;
+  int32 capacity = 2;
+  int32 reserved = 3;
+  int32 remaining = 4;
+}
+
+message ReserveRequest {
+  string reservation_id = 1;
+  string resource_id = 2;
+  int32 quantity = 3;
+}
+
+// quantity is the NEW total for the reservation, not a delta.
+message AdjustRequest {
+  string reservation_id = 1;
+  int32 quantity = 2;
+}
+
+message ReleaseRequest {
+  string reservation_id = 1;
+}
+
+message ChangeReply {
+  string reservation_id = 1;
+  string resource_id = 2;
+  int32 quantity = 3;   // quantity held after the change (released amount for Release)
+  int32 remaining = 4;  // remaining capacity of the resource after the change
+}
+
+message ResetRequest {}
+
+message ResetReply {
+  int32 resources_loaded = 1;
+}
