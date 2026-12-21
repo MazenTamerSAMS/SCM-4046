@@ -1,0 +1,6 @@
+# Everything needed to run the tests and the helper scripts on a developer machine / CI agent.
+-r availability-service/requirements.txt
+-r loan-service/requirements.txt
+grpcio-tools==1.86.1
+pytest==9.2.0
+httpx==0.29.0
